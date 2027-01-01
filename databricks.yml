@@ -1,0 +1,28 @@
+bundle:
+  name: demo_shop
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Catalog for the shop tables
+    default: shop_dev
+  warehouse_id:
+    description: Warehouse built by Terraform
+    lookup:
+      warehouse: shop-warehouse
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+  prod:
+    mode: production
+    git:
+      branch: main
+    variables:
+      catalog: shop_prod
+    workspace:
+      root_path: /Workspace/demo-shop/prod
