@@ -281,7 +281,7 @@ terraform -chdir=platform/warehouse destroy
 
 3. Delete the catalogs `shop_dev` and `shop_prod`, both service principals and their federation
    policies.
-4. Check your billing page.
+4. Check your billing page one day later: the cost of the last runs appears with a delay.
 
 ## Azure example
 
