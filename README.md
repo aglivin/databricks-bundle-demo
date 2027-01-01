@@ -90,7 +90,8 @@ terraform -chdir=platform/warehouse apply
 
 Create two service principals, so that a pull request can never touch production. As account admin,
 open the account console, User management, Service principals, Add service principal. Then add each
-one to the workspace. The page of a principal shows its application (client) id. Its numeric id is
+one to the workspace and give it the entitlements "Workspace access" and "Databricks SQL access": without them, `bundle validate`
+stops with a 403 error. The page of a principal shows its application (client) id. Its numeric id is
 the `id` in this list (the account profile is described in step 7):
 
 ```bash
@@ -281,7 +282,7 @@ terraform -chdir=platform/warehouse destroy
 
 3. Delete the catalogs `shop_dev` and `shop_prod`, both service principals and their federation
    policies.
-4. Check your billing page.
+4. Check your billing page one day later: the cost of the last runs appears with a delay.
 
 ## Azure example
 
