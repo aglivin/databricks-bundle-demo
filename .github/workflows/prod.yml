@@ -1,0 +1,28 @@
+name: Production deployment
+
+on:
+  push:
+    branches: [main]
+
+concurrency: prod
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      DATABRICKS_AUTH_TYPE: github-oidc
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: databricks/setup-cli@50445f58300e35bc0d52e91cd1831ee3c7a0e17b # v1.34.0
+      - run: databricks bundle validate --strict -t prod
+      - run: databricks bundle plan -t prod -o json > plan.json
+      - run: databricks bundle deploy -t prod --plan plan.json

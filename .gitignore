@@ -1,0 +1,5 @@
+.databricks/
+.terraform/
+*.tfstate*
+plan.json
+__pycache__/

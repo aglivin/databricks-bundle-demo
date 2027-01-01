@@ -1,0 +1,26 @@
+resources:
+  jobs:
+    daily_orders:
+      name: daily_orders
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: Europe/Vienna
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: ../src/ingest.py
+        - task_key: clean
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ../src/clean.py
+        - task_key: report
+          depends_on:
+            - task_key: clean
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../src/report.sql
