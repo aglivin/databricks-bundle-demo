@@ -90,7 +90,8 @@ terraform -chdir=platform/warehouse apply
 
 Create two service principals, so that a pull request can never touch production. As account admin,
 open the account console, User management, Service principals, Add service principal. Then add each
-one to the workspace. The page of a principal shows its application (client) id. Its numeric id is
+one to the workspace and give it the entitlement "Workspace access": without it, `bundle validate`
+stops with a 403 error. The page of a principal shows its application (client) id. Its numeric id is
 the `id` in this list (the account profile is described in step 7):
 
 ```bash
