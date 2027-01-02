@@ -9,7 +9,8 @@ customer data here.
 
 ## What it shows
 
-- A Declarative Automation Bundle (old name: Asset Bundles): one job in YAML with three tasks.
+- A Declarative Automation Bundle (formerly known as Databricks Asset Bundles): one job in YAML with
+  three tasks.
 - Two targets: `dev` (your own copy, schedule paused) and `prod` (deployed from `main`).
 - `validate --strict`, `plan` and `deploy`.
 - GitHub Actions that log in with OIDC. No password and no token is stored in GitHub. Only the
@@ -35,10 +36,15 @@ This demo can run with one workspace and two targets. Teams usually use two work
 - GitHub CLI (`gh`) for the repository ids, and `uv` for the tests.
 - An account admin, once, for the service principals and the federation policies.
 
+Type the commands in PowerShell 7 or in a macOS or WSL terminal: they are the same. Only setting a
+variable is different, so those steps have one block for each. Replace every `<...>` with your own
+value.
+
 ## Cost
 
 The job and the SQL warehouse cost money (or trial credits). The warehouse stops after 10 minutes
-without work. The `prod` job has an active schedule: it runs every day until you delete it.
+without work. The `prod` job has an active schedule: it runs every day until you delete it. When you
+are done, go to [Delete everything](#delete-everything).
 
 ## Set up
 
@@ -62,7 +68,18 @@ The workspace address comes from the profile, not from the code.
 
 ```bash
 databricks auth login --host <your-workspace-url> --profile demo
+```
+
+Then choose this profile for the open terminal. macOS or WSL:
+
+```bash
 export DATABRICKS_CONFIG_PROFILE=demo
+```
+
+PowerShell 7:
+
+```powershell
+$env:DATABRICKS_CONFIG_PROFILE = "demo"
 ```
 
 ### 3. Catalogs and schemas
@@ -242,10 +259,40 @@ Check that the warehouse did not change:
 terraform -chdir=platform/warehouse plan
 ```
 
+### With clicks
+
+The same steps without a terminal. You need only one way. The Databricks steps follow the
+documentation of January 2027 and were not run with this project yet.
+
+| Step | Where | Click |
+|---|---|---|
+| Get the files | Databricks, Workspace | Create, Git folder, the address of your copy, Create Git folder |
+| Make a branch | the Git window of the folder | Create Branch, `earlier-start`, Create |
+| Change line 6 | `resources/daily_orders.job.yml` | type `5` instead of `6` |
+| Deploy to dev | open `databricks.yml`, the Deployments icon | target `dev`, Deploy, read the check, Deploy |
+| Run the copy | the same pane, Bundle resources | the play icon next to `daily_orders` |
+| Save and send | the Git window | a message, Commit & Push |
+| Ask the team | GitHub | Compare & pull request, Create pull request |
+| Bring it to prod | GitHub | Squash and merge, or Merge pull request |
+| Take it back | GitHub, the merged pull request | Revert, then merge the new pull request |
+
+Databricks needs write access to your repository for the branch and for Commit & Push: see
+[Connect your Git provider](https://docs.databricks.com/aws/en/repos/repos-setup). More about the
+Deployments pane:
+[Deploy bundles from the workspace](https://docs.databricks.com/aws/en/dev-tools/bundles/workspace-deploy).
+
+### Ask a person before prod
+
+On GitHub, open Settings, Environments, `prod`, and add Required reviewers. Then `prod.yml` waits
+until one of them clicks Review deployments, and Approve and deploy. In a team, also turn on Prevent
+self-review. On GitHub Free, Pro and Team this works only in public repositories. See the
+[GitHub reference](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments).
+
 ### Do it again
 
 Revert your merge on GitHub: open the merged pull request, click Revert, and merge the new pull
-request. This brings dev (CI copy) and prod back to 06:00. Then update your laptop copy and start a
+request. This brings dev (CI copy) and prod back to 06:00. It brings back the job, not the data: rows
+that a wrong job has written stay as they are until you repair them. Then update your laptop copy and start a
 new branch with a new name:
 
 ```bash
@@ -265,6 +312,9 @@ The tests use the Databricks CLI 1.34.0 from your path. Set `DATABRICKS_CLI` to 
 
 ## Delete everything
 
+Turn GitHub Actions off first (Settings, Actions, General, Disable actions), so that no later push
+deploys the jobs again.
+
 1. Delete the jobs. Run this on the branch `main`:
 
 ```bash
@@ -273,7 +323,9 @@ databricks bundle destroy -t dev
 ```
 
    The second command deletes your own dev copy. The dev copy that GitHub made belongs to the
-   dev service principal: delete it in Jobs & Pipelines.
+   dev service principal: delete it in Jobs & Pipelines. The `prod` job belongs to the prod service
+   principal. If the first command is refused, delete that job as a workspace admin in
+   Jobs & Pipelines too. Then look at the list: no `daily_orders` may be left.
 2. Delete the warehouse:
 
 ```bash
@@ -288,10 +340,21 @@ terraform -chdir=platform/warehouse destroy
 
 `platform/azure-example/` shows how Terraform can build the network and the workspace on Azure. It
 is an example, not run in the video. It costs money if you apply it. It needs `az login` and your
-subscription id:
+subscription id. macOS or WSL:
 
 ```bash
 export ARM_SUBSCRIPTION_ID=<your-subscription-id>
+```
+
+PowerShell 7:
+
+```powershell
+$env:ARM_SUBSCRIPTION_ID = "<your-subscription-id>"
+```
+
+Then in both:
+
+```bash
 terraform -chdir=platform/azure-example init
 terraform -chdir=platform/azure-example plan
 ```

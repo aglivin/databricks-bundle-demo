@@ -27,4 +27,11 @@ jobs:
       - run: databricks bundle validate --strict -t dev
       - run: databricks bundle plan -t dev
       - run: databricks bundle deploy -t dev
+      - name: Mask the workspace number
+        shell: bash
+        run: |
+          json=$(databricks bundle summary -t dev -o json)
+          ids=$(echo "$json" | grep -oE '([?&][ow]=|adb-)[0-9]+' | grep -oE '[0-9]+$' | sort -u || true)
+          if [ -z "$ids" ]; then echo "::warning::No workspace number found, the run URL is not masked"; fi
+          for id in $ids; do echo "::add-mask::$id"; done
       - run: databricks bundle run daily_orders -t dev
