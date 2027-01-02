@@ -46,6 +46,9 @@ The job and the SQL warehouse cost money (or trial credits). The warehouse stops
 without work. The `prod` job has an active schedule: it runs every day until you delete it. When you
 are done, go to [Delete everything](#delete-everything).
 
+To pause it, set the variable `PROD_SCHEDULE` to `PAUSED` in the GitHub environment `prod`. The next
+deployment to prod uses it. Without the variable, the schedule is on.
+
 ## Set up
 
 ### 1. Your copy of the repository

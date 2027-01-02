@@ -160,6 +160,41 @@ def test_workflow_runs_one_at_a_time(name):
     assert f"\nconcurrency: {name}\n" in read(f".github/workflows/{name}.yml")
 
 
+def test_prod_schedule_can_be_paused_from_github():
+    bundle = read("databricks.yml")
+    variable = bundle.split("  prod_schedule:\n")[1].split("\ntargets:")[0]
+    assert "default: UNPAUSED" in variable
+    dev, prod = bundle.split("\n  dev:\n")[1].split("\n  prod:\n")
+    assert "    presets:\n      trigger_pause_status: ${var.prod_schedule}\n" in prod
+    assert "trigger_pause_status" not in dev
+    workflow = read(".github/workflows/prod.yml")
+    assert "BUNDLE_VAR_prod_schedule: ${{ vars.PROD_SCHEDULE || 'UNPAUSED' }}" in workflow
+    assert "`PROD_SCHEDULE`" in read("README.md")
+
+
+@pytest.mark.parametrize("name", ["dev", "prod"])
+@pytest.mark.parametrize(
+    "address",
+    ["https://adb-1.2.example.com", "https://adb-1.2.example.com/", "adb-1.2.example.com/?o=1"],
+)
+def test_host_is_masked_before_the_first_command(name, address):
+    text = read(f".github/workflows/{name}.yml")
+    step = re.search(
+        r"- name: Mask the workspace host\n        shell: bash\n        run: \|\n"
+        r"((?:          .*\n)+)",
+        text,
+    )
+    assert step.start() < text.index("run: databricks bundle ")
+    result = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", textwrap.dedent(step.group(1))],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "DATABRICKS_HOST": address},
+    )
+    assert result.stdout == "::add-mask::adb-1.2.example.com\n"
+
+
 def mask_script():
     text = read(".github/workflows/dev.yml")
     step = re.search(
