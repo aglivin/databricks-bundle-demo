@@ -18,11 +18,17 @@ jobs:
       DATABRICKS_AUTH_TYPE: github-oidc
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
       DATABRICKS_CLIENT_ID: ${{ vars.DATABRICKS_CLIENT_ID }}
+      BUNDLE_VAR_prod_schedule: ${{ vars.PROD_SCHEDULE || 'UNPAUSED' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: databricks/setup-cli@50445f58300e35bc0d52e91cd1831ee3c7a0e17b # v1.34.0
+      - name: Mask the workspace host
+        shell: bash
+        run: |
+          host="${DATABRICKS_HOST#https://}"
+          echo "::add-mask::${host%%/*}"
       - run: databricks bundle validate --strict -t prod
       - run: databricks bundle plan -t prod -o json > plan.json
       - run: databricks bundle deploy -t prod --plan plan.json

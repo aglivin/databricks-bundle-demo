@@ -24,7 +24,19 @@ jobs:
         with:
           persist-credentials: false
       - uses: databricks/setup-cli@50445f58300e35bc0d52e91cd1831ee3c7a0e17b # v1.34.0
+      - name: Mask the workspace host
+        shell: bash
+        run: |
+          host="${DATABRICKS_HOST#https://}"
+          echo "::add-mask::${host%%/*}"
       - run: databricks bundle validate --strict -t dev
       - run: databricks bundle plan -t dev
       - run: databricks bundle deploy -t dev
+      - name: Mask the workspace number
+        shell: bash
+        run: |
+          json=$(databricks bundle summary -t dev -o json)
+          ids=$(echo "$json" | grep -oE '([?&][ow]=|adb-)[0-9]+' | grep -oE '[0-9]+$' | sort -u || true)
+          if [ -z "$ids" ]; then echo "::warning::No workspace number found, the run URL is not masked"; fi
+          for id in $ids; do echo "::add-mask::$id"; done
       - run: databricks bundle run daily_orders -t dev

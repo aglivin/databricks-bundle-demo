@@ -12,6 +12,9 @@ variables:
     description: Warehouse built by Terraform
     lookup:
       warehouse: shop-warehouse
+  prod_schedule:
+    description: PAUSED or UNPAUSED for the prod job
+    default: UNPAUSED
 
 targets:
   dev:
@@ -20,6 +23,8 @@ targets:
 
   prod:
     mode: production
+    presets:
+      trigger_pause_status: ${var.prod_schedule}
     git:
       branch: main
     variables:
